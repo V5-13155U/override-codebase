@@ -69,6 +69,8 @@ void opcontrol(void);
 #ifdef __cplusplus
 }
 #endif
+void motionview_init();
+void mv_log(const char* msg);
 
 #ifdef __cplusplus
 /**
