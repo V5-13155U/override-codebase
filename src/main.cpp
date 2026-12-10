@@ -46,7 +46,6 @@
     });
 
     chassis.calibrate();
-    motionview_init(); // MotionView: start telemetry after odom is calibrated
     cascade.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
     }
 
