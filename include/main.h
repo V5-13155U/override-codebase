@@ -87,10 +87,10 @@ extern pros::Rotation vertical_encoder;
 extern pros::Rotation horizontal_encoder;
 extern pros::Imu imu;
 
-// subsystems (intake, banshee, cascade)
+// subsystems (intake, claw, cascade)
 extern pros::Motor intake;
-extern pros::Motor bansheespin;
-extern pros::Motor bansheelift;
+extern pros::Motor clawlift;
+extern pros::Motor clawgrab;
 extern pros::MotorGroup cascade;
 
 // calling custom opcontrol code

@@ -1,15 +1,23 @@
 #include "main.h"
 #include <cmath>
 
+// ==========================================
+// CLAW SETTINGS (TUNE THESE)
+// ==========================================
+const double CLAW_OPEN_POS   = 0;    // clawgrab position when fully open (robot starts with claw open)
+const int    CLAW_SQUEEZE    = 50;   // power used to keep the claw closed on a pin (0-127)
+const double CLAW_LIFT_SCORE = 800;  // clawlift height preset for Y
+const double CLAW_LIFT_HIGH  = 950;  // clawlift height preset for Left Arrow
+
 void opcontrol() {
     pros::Controller controller(pros::E_CONTROLLER_MASTER);
 
     // Keep track of where the lifts should hold their positions against gravity
-    double banshee_hold_position = bansheelift.get_position();
+    double claw_hold_position = clawlift.get_position();
     double cascade_hold_position = cascade.get_position();
 
-    // Banshee spinner mode: 0 = stopped, 1 = spin in forever, -1 = spin out forever
-    int banshee_spin_mode = 0;
+    // Claw state: false = open, true = closed
+    bool claw_closed = false;
 
     // Drivetrain speed toggle state (false = 100% speed, true = 40% slow mode)
     bool low_speed_mode = false;
@@ -54,18 +62,16 @@ void opcontrol() {
             intake.move(0);
         }
 
-        // Y Button: Move banshee claw out to 800 AND start spinning IN forever
+        // Y Button: Move claw up to scoring height
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_Y)) {
-            bansheelift.move_absolute(800, 100);
-            banshee_hold_position = 800;
-            banshee_spin_mode = 1; // Start spinning in forever
+            clawlift.move_absolute(CLAW_LIFT_SCORE, 100);
+            claw_hold_position = CLAW_LIFT_SCORE;
         }
 
-        // Left Arrow: Move banshee claw out to 950, start spinning IN, and set drivetrain to 40%
+        // Left Arrow: Move claw to high position and set drivetrain to 40%
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_LEFT)) {
-            bansheelift.move_absolute(950, 100);
-            banshee_hold_position = 950; 
-            banshee_spin_mode = 1;      // Start spinning in forever
+            clawlift.move_absolute(CLAW_LIFT_HIGH, 100);
+            claw_hold_position = CLAW_LIFT_HIGH;
             low_speed_mode = true;      // Set drivetrain speed to 40%
         }
 
@@ -80,40 +86,37 @@ void opcontrol() {
             cascade.move_absolute(cascade_hold_position, 100);
         }
 
-        // Banshee lift control with active position holding (Up/Down arrows)
+        // Claw lift control with active position holding (Up/Down arrows)
         if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_UP)) {
-            bansheelift.move(127);
-            banshee_hold_position = bansheelift.get_position();
+            clawlift.move(127);
+            claw_hold_position = clawlift.get_position();
         } 
         else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_DOWN)) {
-            bansheelift.move(-127);
-            banshee_hold_position = bansheelift.get_position();
+            clawlift.move(-127);
+            claw_hold_position = clawlift.get_position();
         } 
         else {
-            bansheelift.move_absolute(banshee_hold_position, 100);
+            clawlift.move_absolute(claw_hold_position, 100);
         }
 
-        // Banshee spinner persistent controls (X = spin in, B = spin out, A = stop + reset drivetrain speed to 100%)
+        // Claw grab controls (X = close, B = open, A = open + reset drivetrain speed to 100%)
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_X)) {
-            banshee_spin_mode = 1;  // Spin in forever
+            claw_closed = true;     // Close on the pin
         } 
         else if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_B)) {
-            banshee_spin_mode = -1; // Spin out forever
+            claw_closed = false;    // Open
         } 
         else if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_A)) {
-            banshee_spin_mode = 0;   // Stop spinner
-            low_speed_mode = false;  // Reset drivetrain speed to 100%
+            claw_closed = false;    // Open
+            low_speed_mode = false; // Reset drivetrain speed to 100%
         }
 
-        // Apply spinner movement based on the active mode (127 = spin in, -127 = spin out)
-        if (banshee_spin_mode == 1) {
-            bansheespin.move(127);  // Spinning in
-        } 
-        else if (banshee_spin_mode == -1) {
-            bansheespin.move(-127); // Spinning out
+        // Apply claw: closed = squeeze with light power so it keeps gripping, open = go to open position
+        if (claw_closed) {
+            clawgrab.move(CLAW_SQUEEZE);
         } 
         else {
-            bansheespin.move(0);    // Stopped
+            clawgrab.move_absolute(CLAW_OPEN_POS, 100);
         }
 
         pros::delay(10);
