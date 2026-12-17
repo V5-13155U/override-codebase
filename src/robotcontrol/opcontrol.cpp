@@ -92,7 +92,7 @@ void opcontrol() {
             clawgrab.brake(); // Engages E_MOTOR_BRAKE_HOLD wherever you release
         }
 
-        if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_Y)) {
+        if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_X)) {
             mystery_toggle.toggle();
         }
 
