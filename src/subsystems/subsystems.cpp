@@ -86,3 +86,6 @@ pros::MotorGroup cascade({2, -20}, pros::MotorGearset::red);
 // claw
 pros::Motor clawlift(9, pros::MotorGearset::green);
 pros::Motor clawgrab(8, pros::MotorGearset::green); 
+
+// pneumatics
+pros::adi::Pneumatics mystery_toggle('A', false);

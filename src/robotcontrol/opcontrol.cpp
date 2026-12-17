@@ -92,6 +92,10 @@ void opcontrol() {
             clawgrab.brake(); // Engages E_MOTOR_BRAKE_HOLD wherever you release
         }
 
+        if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_Y)) {
+            mystery_toggle.toggle();
+        }
+
         // Essential PROS loop delay
         pros::delay(10);
     }
