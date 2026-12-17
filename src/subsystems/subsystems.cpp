@@ -2,8 +2,8 @@
 #include "lemlib/api.hpp"
 
 // drivetrain configuration
-pros::MotorGroup left_motors({-6, -20}, pros::MotorGearset::blue);
-pros::MotorGroup right_motors({17, 18}, pros::MotorGearset::blue);
+pros::MotorGroup left_motors({-10, -7}, pros::MotorGearset::blue);
+pros::MotorGroup right_motors({4, 5}, pros::MotorGearset::blue);
 
 // drivetrain settings
 lemlib::Drivetrain drivetrain(
@@ -42,11 +42,11 @@ lemlib::ControllerSettings angular_controller(
 );
 
 // imu setup
-pros::Imu imu(19);
+pros::Imu imu(6);
 
 // tracking wheel encoder setup
-pros::Rotation vertical_encoder(16);    // make it -16 if odom reads backward
-pros::Rotation horizontal_encoder(13);  // make it -13 if sideways reads the wrong way
+pros::Rotation vertical_encoder(11);    // make it -16 if odom reads backward
+pros::Rotation horizontal_encoder(3);  // make it -13 if sideways reads the wrong way
 
 lemlib::TrackingWheel vertical_tracking_wheel(
     &vertical_encoder,
@@ -78,11 +78,11 @@ lemlib::Chassis chassis(
 );
 
 // intake
-pros::Motor intake(2, pros::MotorGearset::green);
+pros::Motor intake(1, pros::MotorGearset::green);
 
-// cascade lift (two motors, red 100 rpm)
-pros::MotorGroup cascade({1, -10}, pros::MotorGearset::red);  // move the minus to 1 if they fight
+// cascade lift
+pros::MotorGroup cascade({2, -20}, pros::MotorGearset::red);
 
 // claw
 pros::Motor clawlift(9, pros::MotorGearset::green);
-pros::Motor clawgrab(8, pros::MotorGearset::green);
+pros::Motor clawgrab(8, pros::MotorGearset::green); 

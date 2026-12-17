@@ -4,20 +4,16 @@
 // ==========================================
 // CLAW SETTINGS (TUNE THESE)
 // ==========================================
-const double CLAW_OPEN_POS   = 0;    // clawgrab position when fully open (robot starts with claw open)
-const int    CLAW_SQUEEZE    = 50;   // power used to keep the claw closed on a pin (0-127)
-const double CLAW_LIFT_SCORE = 800;  // clawlift height preset for Y
-const double CLAW_LIFT_HIGH  = 950;  // clawlift height preset for Left Arrow
+const int CLAW_SQUEEZE  = 50;  // optional continuous grip power when closed (0-127)
+const int CLAW_LIFT_SPD = 100; // manual speed for clawlift (0-127)
 
 void opcontrol() {
     pros::Controller controller(pros::E_CONTROLLER_MASTER);
 
-    // Keep track of where the lifts should hold their positions against gravity
-    double claw_hold_position = clawlift.get_position();
-    double cascade_hold_position = cascade.get_position();
-
-    // Claw state: false = open, true = closed
-    bool claw_closed = false;
+    // Enable V5 hardware brake hold on cascade, clawlift, and clawgrab
+    cascade.set_brake_mode_all(pros::E_MOTOR_BRAKE_HOLD);
+    clawlift.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
+    clawgrab.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
 
     // Drivetrain speed toggle state (false = 100% speed, true = 40% slow mode)
     bool low_speed_mode = false;
@@ -37,23 +33,24 @@ void opcontrol() {
     };
 
     while (true) {
-
-        // Toggle drivetrain speed between 40% and 100% with each press of the Right Arrow
+        // ------------------------------------------
+        // 1. DRIVETRAIN CONTROL
+        // ------------------------------------------
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_RIGHT)) {
-            low_speed_mode = !low_speed_mode; // Flips between true and false
+            low_speed_mode = !low_speed_mode;
         }
 
-        // Apply multiplier based on the current toggle state
         double drive_speed_multiplier = low_speed_mode ? 0.4 : 1.0;
 
-        // Drivetrain control with exponential curves and speed scaling applied
         int leftPower = curve(controller.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y)) * drive_speed_multiplier;
         int rightPower = curve(controller.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_Y)) * drive_speed_multiplier;
 
         left_motors.move(leftPower);
         right_motors.move(rightPower);
 
-        // Intake control (R1 = forward, R2 = reverse)
+        // ------------------------------------------
+        // 2. INTAKE CONTROL (R1 / R2)
+        // ------------------------------------------
         if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R1)) {
             intake.move(127);
         } else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R2)) {
@@ -62,63 +59,40 @@ void opcontrol() {
             intake.move(0);
         }
 
-        // Y Button: Move claw up to scoring height
-        if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_Y)) {
-            clawlift.move_absolute(CLAW_LIFT_SCORE, 100);
-            claw_hold_position = CLAW_LIFT_SCORE;
-        }
-
-        // Left Arrow: Move claw to high position and set drivetrain to 40%
-        if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_LEFT)) {
-            clawlift.move_absolute(CLAW_LIFT_HIGH, 100);
-            claw_hold_position = CLAW_LIFT_HIGH;
-            low_speed_mode = true;      // Set drivetrain speed to 40%
-        }
-
-        // Cascade control: Default is 100% speed going up (L1) and 40% speed going down (L2)
+        // ------------------------------------------
+        // 3. CASCADE LIFT CONTROL (L1 / L2)
+        // ------------------------------------------
         if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L1)) {
-            cascade.move(127); // 100% speed going up
-            cascade_hold_position = cascade.get_position();
+            cascade.move(127);
         } else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2)) {
-            cascade.move(-127 * 0.4); // 40% speed going down by default
-            cascade_hold_position = cascade.get_position();
+            cascade.move(-127 * 0.4);
         } else {
-            cascade.move_absolute(cascade_hold_position, 100);
+            cascade.brake(); // Engages E_MOTOR_BRAKE_HOLD
         }
 
-        // Claw lift control with active position holding (Up/Down arrows)
+        // ------------------------------------------
+        // 4. CLAW LIFT CONTROL (Up / Down Arrows)
+        // ------------------------------------------
         if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_UP)) {
-            clawlift.move(127);
-            claw_hold_position = clawlift.get_position();
-        } 
-        else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_DOWN)) {
-            clawlift.move(-127);
-            claw_hold_position = clawlift.get_position();
-        } 
-        else {
-            clawlift.move_absolute(claw_hold_position, 100);
+            clawlift.move(CLAW_LIFT_SPD);
+        } else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_DOWN)) {
+            clawlift.move(-CLAW_LIFT_SPD);
+        } else {
+            clawlift.brake(); // Engages E_MOTOR_BRAKE_HOLD
         }
 
-        // Claw grab controls (X = close, B = open, A = open + reset drivetrain speed to 100%)
-        if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_X)) {
-            claw_closed = true;     // Close on the pin
-        } 
-        else if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_B)) {
-            claw_closed = false;    // Open
-        } 
-        else if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_A)) {
-            claw_closed = false;    // Open
-            low_speed_mode = false; // Reset drivetrain speed to 100%
+        // ------------------------------------------
+        // 5. CLAW CLAMP CONTROL (Y = In, A = Out)
+        // ------------------------------------------
+        if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_Y)) {
+            clawgrab.move(127);
+        } else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_A)) {
+            clawgrab.move(-127);
+        } else {
+            clawgrab.brake(); // Engages E_MOTOR_BRAKE_HOLD wherever you release
         }
 
-        // Apply claw: closed = squeeze with light power so it keeps gripping, open = go to open position
-        if (claw_closed) {
-            clawgrab.move(CLAW_SQUEEZE);
-        } 
-        else {
-            clawgrab.move_absolute(CLAW_OPEN_POS, 100);
-        }
-
+        // Essential PROS loop delay
         pros::delay(10);
     }
 }
