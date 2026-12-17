@@ -92,7 +92,8 @@ extern pros::Motor intake;
 extern pros::Motor clawlift;
 extern pros::Motor clawgrab;
 extern pros::MotorGroup cascade;
-extern pros::adi::Pneumatics mystery_toggle;
+extern pros::adi::Pneumatics intake_lifter;
+extern pros::adi::Pneumatics side_toggle;
 
 // calling custom opcontrol code
 void opcontrol();

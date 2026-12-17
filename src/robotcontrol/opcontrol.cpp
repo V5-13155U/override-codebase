@@ -93,7 +93,11 @@ void opcontrol() {
         }
 
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_X)) {
-            mystery_toggle.toggle();
+            intake_lifter.toggle();
+        }
+
+        if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_B)) {
+            side_toggle.toggle();
         }
 
         // Essential PROS loop delay

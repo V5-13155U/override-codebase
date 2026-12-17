@@ -88,4 +88,5 @@ pros::Motor clawlift(9, pros::MotorGearset::green);
 pros::Motor clawgrab(8, pros::MotorGearset::green); 
 
 // pneumatics
-pros::adi::Pneumatics mystery_toggle('A', false);
+pros::adi::Pneumatics intake_lifter('A', false);
+pros::adi::Pneumatics side_toggle('B', false);
