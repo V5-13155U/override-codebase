@@ -1,37 +1,156 @@
-    #include "main.h"
+#include "main.h"
 
-    void autonomous() {
-        chassis.setPose(0, 0, 0);
-        clawgrab.move(-50); // Actively squeezes/clamps shut
-        cascade.set_brake_mode_all(pros::E_MOTOR_BRAKE_HOLD);
-        clawlift.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);    
+void autonomous() {
+    chassis.setPose(0, 0, 0);
 
-        // Drive backward to (0, -5) at max speed (127)
-        chassis.moveToPoint(0, -5, 2000, {.forwards = false, .maxSpeed = 127, .minSpeed = 127});
-        chassis.waitUntilDone();
-        cascade.move_relative(600, 100);
+    // Set all motors to HOLD
+    left_motors.set_brake_mode_all(pros::E_MOTOR_BRAKE_HOLD);
+    right_motors.set_brake_mode_all(pros::E_MOTOR_BRAKE_HOLD);
+    cascade.set_brake_mode_all(pros::E_MOTOR_BRAKE_HOLD);
+    clawlift.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
+    clawgrab.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
+    intake.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
 
-        // Simultaneous move: clawlift goes to 1 while cascade goes up another 600
-        clawlift.move_absolute(1, 100);
-        pros::delay(500);
+    cascade.tare_position_all();
 
-        chassis.moveToPoint(0, -2, 2000, {.forwards = true, .maxSpeed = 127, .minSpeed = 127});
-        chassis.waitUntilDone();
+    // Fast clamp shut (-127) & start auto-homing clawlift WHILE the robot starts driving
+    clawgrab.move(-127);
+    clawlift.move(30);
+    uint32_t claw_home_start = pros::millis();
 
-        chassis.moveToPoint(0, -5, 2000, {.forwards = false, .maxSpeed = 127, .minSpeed = 127});
-        chassis.waitUntilDone();
+    // Initial backward movement + lift cascade simultaneously
+    chassis.moveToPoint(0, -5, 2000, {
+        .forwards = false,
+        .maxSpeed = 127,
+        .minSpeed = 127
+    });
+    cascade.move_relative(600, 100);
 
-        chassis.moveToPoint(0, -2, 2000, {.forwards = true, .maxSpeed = 127, .minSpeed = 127});
-        chassis.waitUntilDone();
+    // Drop from fast clamp (-127) to hold power (-50) once closed
+    pros::delay(250);
+    clawgrab.move(-50);
+    pros::delay(250);
 
-        chassis.turnToHeading(270, 1000);
-        chassis.waitUntilDone();
+    // Forward to -2
+    chassis.moveToPoint(0, -2, 2000, {
+        .forwards = true,
+        .maxSpeed = 127,
+        .minSpeed = 127
+    });
 
-        chassis.moveToPoint(0, -5, 2000, {.forwards = false, .maxSpeed = 127, .minSpeed = 127});
-        chassis.waitUntilDone(); 
-        clawgrab.move_absolute(0, 100);   
-        pros::delay(300);                 
+    // Backward to -5
+    chassis.moveToPoint(0, -5, 2000, {
+        .forwards = false,
+        .maxSpeed = 127,
+        .minSpeed = 127
+    });
 
+    // Forward to -2
+    chassis.moveToPoint(0, -2, 2000, {
+        .forwards = true,
+        .maxSpeed = 127,
+        .minSpeed = 127
+    });
 
-        
+    // Wait until at least 900ms have passed since start, then zero & lock clawlift on the fly
+    while (pros::millis() - claw_home_start < 900) {
+        pros::delay(10);
     }
+    clawlift.tare_position();
+    clawlift.brake();
+
+    // Drive backward to -15
+    chassis.moveToPoint(0, -15, 3000, {
+        .forwards = false,
+        .maxSpeed = 127,
+        .minSpeed = 0
+    });
+
+    // Turn right 90 degrees
+    chassis.turnToHeading(90, 2000);
+
+    // Lower cascade (-700 deg) and move clawlift to -90 deg WHILE driving to (-15, -15)
+    cascade.move_relative(-700, 100);
+    clawlift.move_absolute(-90, 100);
+
+    chassis.moveToPoint(-15, -15, 2000, {
+        .forwards = false,
+        .maxSpeed = 127,
+        .minSpeed = 40
+    });
+    chassis.waitUntilDone();
+
+    // Stronger continuous backward push (-75) to overcome floor friction against the obstacle
+    left_motors.move(-75);
+    right_motors.move(-75);
+
+    pros::delay(300);
+
+    // Stop clamping first, then open slowly at 50 RPM (full torque, slow speed)
+    clawgrab.brake();
+    pros::delay(50);
+    clawgrab.move_relative(250, 50);
+    pros::delay(850);
+    clawgrab.brake();
+
+    // Drive forward away from the obstacle to (-8, -15)
+    chassis.moveToPoint(-8, -15, 2000, {
+        .forwards = true,
+        .maxSpeed = 127,
+        .minSpeed = 0
+    });
+    chassis.waitUntilDone();
+
+    // Turn left from 90 degrees to 30 degrees
+    chassis.turnToHeading(30, 2000);
+    chassis.waitUntilDone();
+
+    // Actively spin claw open to max (127), set clawlift to -200 deg, AND lift cascade 2 inches (~250 deg) while driving back
+    clawgrab.move(127);
+    clawlift.move_absolute(-200, 100);
+    cascade.move_relative(250, 100);
+
+    // First part of the reverse drive at normal speed (clawgrab stays actively spinning open at 127)
+    chassis.moveToPoint(-17.3, -28.5, 2000, {
+        .forwards = false,
+        .maxSpeed = 127,
+        .minSpeed = 40
+    });
+    chassis.waitUntilDone();
+
+    // Final stretch super slow (.maxSpeed = 40) driving back to (-21.87, -35.64) while clawgrab stays at 127
+    chassis.moveToPoint(-21.87, -35.64, 3000, {
+        .forwards = false,
+        .maxSpeed = 40,
+        .minSpeed = 0
+    });
+    chassis.waitUntilDone();
+
+    // Clamp claw shut fast (-127) and hold (-50) once arrived
+    clawgrab.move(-127);
+    pros::delay(250);
+    clawgrab.move(-50);
+
+    // Lift cascade up 3 inches (~350 deg) WHILE turning right to 168 degrees
+    cascade.move_relative(350, 100);
+    chassis.turnToHeading(168, 2000);
+    chassis.waitUntilDone();
+
+    // Lift cascade up 700 deg AND raise clawlift all the way up (0 deg) WHILE driving backward to (-20, -23.70)
+    cascade.move_relative(1200, 100);
+    clawlift.move_absolute(200, 100);
+
+    chassis.moveToPoint(-21.5, -23.70, 3000, {
+        .forwards = false,
+        .maxSpeed = 127,
+        .minSpeed = 0
+    });
+    chassis.waitUntilDone();
+
+    // Release claw once arrived at (-20, -23.70)
+    clawgrab.brake();
+    pros::delay(300);
+    clawgrab.move(127);
+    pros::delay(300);
+    clawgrab.brake();
+}
