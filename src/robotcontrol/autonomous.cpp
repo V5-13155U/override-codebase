@@ -1,13 +1,32 @@
 #include "main.h"
-#include "pros/rtos.hpp"
 
 void autonomous() {
-    // Robot starts at (0, 0), facing straight ahead (0 degrees)
     chassis.setPose(0, 0, 0);
+    clawgrab.move(-50); // Actively squeezes/clamps shut
+    cascade.set_brake_mode_all(pros::E_MOTOR_BRAKE_HOLD);
+    clawlift.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
 
-    // Drive straight forward 5 inches
-    chassis.moveToPoint(0, 5, 2000);
+    // First lift: cascade goes up 400
+    
 
-    // Wait until it's done
+    // Drive backward to (0, -5) at max speed (127)
+    chassis.moveToPoint(0, -5, 2000, {.forwards = false, .maxSpeed = 127, .minSpeed = 127});
     chassis.waitUntilDone();
+
+    cascade.move_relative(600, 100);
+
+    // Simultaneous move: clawlift goes to 1 while cascade goes up another 600
+    clawlift.move_absolute(1, 100);
+    pros::delay(500);
+
+    chassis.moveToPoint(0, -2, 2000, {.forwards = true, .maxSpeed = 127, .minSpeed = 127});
+    chassis.waitUntilDone();
+
+    chassis.moveToPoint(0, -5, 2000, {.forwards = false, .maxSpeed = 127, .minSpeed = 127});
+    chassis.waitUntilDone();
+
+    chassis.moveToPoint(0, -2, 2000, {.forwards = true, .maxSpeed = 127, .minSpeed = 127});
+    chassis.waitUntilDone();
+
+    
 }

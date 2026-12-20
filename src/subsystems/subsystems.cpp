@@ -17,9 +17,9 @@ lemlib::Drivetrain drivetrain(
 
 // lateral PID controller
 lemlib::ControllerSettings lateral_controller(
-    7,    // kP
+    8,    // kP
     0,    // kI
-    12,   // kD
+    12.5,   // kD
     3,    // anti windup
     1,    // small error range (inches)
     100,  // small error range timeout (ms)
@@ -32,7 +32,7 @@ lemlib::ControllerSettings lateral_controller(
 lemlib::ControllerSettings angular_controller(
     8,    // kP
     0.1,  // kI
-    40,   // kD
+    80,   // kD
     3,    // anti windup
     1,    // small error range (degrees)
     100,  // small error range timeout (ms)
