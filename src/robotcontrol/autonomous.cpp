@@ -24,5 +24,14 @@ void autonomous() {
     chassis.moveToPoint(0, -2, 2000, {.forwards = true, .maxSpeed = 127, .minSpeed = 127});
     chassis.waitUntilDone();
 
+    chassis.turnToHeading(270, 1000);
+    chassis.waitUntilDone();
+
+    chassis.moveToPoint(0, -5, 2000, {.forwards = false, .maxSpeed = 127, .minSpeed = 127});
+    chassis.waitUntilDone(); 
+    clawgrab.move_absolute(0, 100);   
+    pros::delay(300);                 
+
+
     
 }
