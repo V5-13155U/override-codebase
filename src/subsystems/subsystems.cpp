@@ -15,7 +15,7 @@ lemlib::Drivetrain drivetrain(
     3                            // horizontal drift
 );
 
-// lateral PID controller
+// Lateral PID controller
 lemlib::ControllerSettings lateral_controller(
     8,    // kP
     0,    // kI
@@ -28,7 +28,7 @@ lemlib::ControllerSettings lateral_controller(
     20    // maximum acceleration (slew)
 );
 
-// angular PID controller
+// Angular PID controller
 lemlib::ControllerSettings angular_controller(
     8,    // kP
     0.1,  // kI
