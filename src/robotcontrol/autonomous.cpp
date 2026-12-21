@@ -26,31 +26,27 @@ void autonomous() {
     });
     cascade.move_relative(600, 100);
 
-    // Drop from fast clamp (-127) to hold power (-50) once closed
+    // Drop from fast clamp (-127) to hold power (-50) once closed, then immediately queue toggle turn
     pros::delay(250);
     clawgrab.move(-50);
-    pros::delay(250);
 
-    // Forward to -2
+    // Turn right 30 degrees, then drive forward to (0, -2) at full speed
+    chassis.turnToHeading(30, 1500);
     chassis.moveToPoint(0, -2, 2000, {
         .forwards = true,
         .maxSpeed = 127,
         .minSpeed = 127
     });
+    chassis.waitUntilDone();
 
-    // Backward to -5
-    chassis.moveToPoint(0, -5, 2000, {
-        .forwards = false,
-        .maxSpeed = 127,
-        .minSpeed = 127
-    });
-
-    // Forward to -2
-    chassis.moveToPoint(0, -2, 2000, {
-        .forwards = true,
-        .maxSpeed = 127,
-        .minSpeed = 127
-    });
+    // Max-speed forward push (127 power) into the toggle for 1 second, preserving live IMU angle
+    lemlib::Pose saved_pose = chassis.getPose();
+    left_motors.move(127);
+    right_motors.move(127);
+    pros::delay(1000);
+    left_motors.brake();
+    right_motors.brake();
+    chassis.setPose(saved_pose.x, saved_pose.y, chassis.getPose().theta);
 
     // Wait until at least 900ms have passed since start, then zero & lock clawlift on the fly
     while (pros::millis() - claw_home_start < 900) {
@@ -59,12 +55,13 @@ void autonomous() {
     clawlift.tare_position();
     clawlift.brake();
 
-    // Drive backward to -15
+    // Drive backward to -15 and wait until fully settled before turning
     chassis.moveToPoint(0, -15, 3000, {
         .forwards = false,
         .maxSpeed = 127,
         .minSpeed = 0
     });
+    chassis.waitUntilDone();
 
     // Turn right 90 degrees
     chassis.turnToHeading(90, 2000);
@@ -147,9 +144,13 @@ void autonomous() {
     });
     chassis.waitUntilDone();
 
-    // Drop cascade 400 degrees right before scoring, then open claw to release
-    cascade.move_relative(-400, 100);
-    pros::delay(400);
+    // Keep wheels spinning backward (-75) against the goal while dropping cascade and scoring
+    left_motors.move(-75);
+    right_motors.move(-75);
+
+    // Drop cascade 200 degrees before scoring, then release claw
+    cascade.move_relative(-200, 100);
+    pros::delay(250);
 
     clawgrab.brake();
     pros::delay(300);
