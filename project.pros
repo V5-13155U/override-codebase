@@ -1,7 +1,7 @@
 {
   "py/object": "pros.conductor.project.Project",
   "py/state": {
-    "project_name": "alliance",
+    "project_name": "Quadrant 2 [AWP]",
     "target": "v5",
     "templates": {
       "LemLib": {
@@ -637,7 +637,8 @@
     "upload_options": {
       "icon": "planet",
       "slot": 2,
-      "after": "screen"
+      "after": "screen",
+      "description": "Quadrant 2 AWP"
     },
     "use_early_access": false
   }

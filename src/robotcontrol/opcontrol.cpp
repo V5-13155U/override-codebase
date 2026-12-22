@@ -11,7 +11,7 @@ const double AUTO_SLOW_MAX   = 1007.0;  // Reach minimum speed at this height
 const double MIN_DRIVE_MULT  = 0.5;     // Slowest allowed speed (50%)
 
 // --- LEFT MACRO CONSTANTS ---
-const double CASCADE_TARGET_DEG       = 800.0;
+const double CASCADE_TARGET_DEG       = 900.0;
 const double CLAWLIFT_TARGET_DEG      = 0.0;
 const double CLAWLIFT_START_THRESHOLD = -300.0;
 const int    CASCADE_MACRO_SPD        = static_cast<int>(127 * 0.7);
@@ -53,7 +53,6 @@ void opcontrol() {
     cascade.tare_position_all();
 
     // Auto-home clawlift: drive all the way forward (opposite of folding inward)
-    controller.print(0, 0, "CLAW: HOMING");
     clawlift.move(CLAW_LIFT_SPD);
     pros::delay(800); // give it time to reach the hard stop
     pros::delay(100); // wait 0.1 sec against the stop
@@ -75,8 +74,6 @@ void opcontrol() {
     double intake_cascade_dir = 1.0;
     double intake_claw_dir = -1.0;
 
-    uint32_t last_print = 0;
-
     auto curve = [](int input) -> int {
         const int deadband = 5;
         const double expo = 0.45;
@@ -90,14 +87,7 @@ void opcontrol() {
         return static_cast<int>(x * 127.0);
     };
 
-    controller.print(0, 0, "MACRO: IDLE ");
-
     while (true) {
-        if (pros::millis() - last_print > 100) {
-            controller.print(1, 0, "CL:%4.0f C:%4.0f", clawlift.get_position(), cascade.get_position());
-            last_print = pros::millis();
-        }
-
         // --- EXPONENTIAL AUTO-SLOW DRIVETRAIN BASED ON CASCADE HEIGHT ---
         double c_height = cascade.get_position();
         double drive_mult = 1.0;
@@ -130,7 +120,6 @@ void opcontrol() {
                 clawlift.brake();
                 clawgrab.brake();
                 controller.rumble("-");
-                controller.print(0, 0, "MACRO: STOP");
             } else {
                 bool claw_tucked_back = clawlift.get_position() < CLAWLIFT_START_THRESHOLD;
 
@@ -144,10 +133,8 @@ void opcontrol() {
                     macro_active = true;
                     macro_start_ms = pros::millis();
                     controller.rumble("..");
-                    controller.print(0, 0, "MACRO: RUN ");
                 } else {
                     controller.rumble(".");
-                    controller.print(0, 0, "MACRO: CLAW!");
                 }
             }
         }
@@ -169,12 +156,10 @@ void opcontrol() {
                 clawlift.brake();
                 clawgrab.brake();
                 controller.rumble("-");
-                controller.print(0, 0, "INTK: STOP ");
             } else {
                 intake_step = IntakeStep::OPEN_CLAW;
                 intake_step_start_ms = pros::millis();
                 controller.rumble("..");
-                controller.print(0, 0, "INTK: OPEN ");
             }
         }
 
@@ -213,7 +198,6 @@ void opcontrol() {
                 macro_active = false;
                 clawgrab.brake();
                 controller.rumble("---");
-                controller.print(0, 0, "MACRO: DONE");
             }
         }
 
@@ -228,12 +212,10 @@ void opcontrol() {
                     intake_cascade_dir = (cascade.get_position() < INTAKE_CASCADE_X) ? 1.0 : -1.0;
                     intake_step = IntakeStep::GO_TO_X;
                     intake_step_start_ms = pros::millis();
-                    controller.print(0, 0, "INTK: TO X ");
                 } else if (step_timed_out) {
                     intake_step = IntakeStep::IDLE;
                     clawgrab.brake();
                     controller.rumble(".");
-                    controller.print(0, 0, "INTK: O TO ");
                 } else {
                     clawgrab.move(127);
                 }
@@ -247,12 +229,10 @@ void opcontrol() {
                     cascade.brake();
                     intake_step = IntakeStep::PARTIAL_CLOSE;
                     intake_step_start_ms = pros::millis();
-                    controller.print(0, 0, "INTK: 75%  ");
                 } else if (step_timed_out) {
                     intake_step = IntakeStep::IDLE;
                     cascade.brake();
                     controller.rumble(".");
-                    controller.print(0, 0, "INTK: X TO ");
                 } else {
                     int spd = (intake_cascade_dir > 0) ? CASCADE_MACRO_SPD : INTAKE_CASCADE_DOWN_SPD;
                     cascade.move(spd);
@@ -263,7 +243,6 @@ void opcontrol() {
                     intake_claw_dir = (clawlift.get_position() < INTAKE_CLAW_FOLD_DEG) ? 1.0 : -1.0;
                     intake_step = IntakeStep::FOLD_CLAW;
                     intake_step_start_ms = pros::millis();
-                    controller.print(0, 0, "INTK: FOLD ");
                 } else {
                     clawgrab.move(PARTIAL_CLOSE_SPD);
                 }
@@ -278,12 +257,10 @@ void opcontrol() {
                     intake_cascade_dir = (cascade.get_position() < INTAKE_CASCADE_Y) ? 1.0 : -1.0;
                     intake_step = IntakeStep::GO_TO_Y;
                     intake_step_start_ms = pros::millis();
-                    controller.print(0, 0, "INTK: TO Y ");
                 } else if (step_timed_out) {
                     intake_step = IntakeStep::IDLE;
                     clawlift.brake();
                     controller.rumble(".");
-                    controller.print(0, 0, "INTK: F TO ");
                 } else {
                     clawlift.move(static_cast<int>(CLAW_LIFT_SPD * intake_claw_dir));
                 }
@@ -297,12 +274,10 @@ void opcontrol() {
                     cascade.brake();
                     intake_step = IntakeStep::CLAMP;
                     intake_step_start_ms = pros::millis();
-                    controller.print(0, 0, "INTK: CLAMP");
                 } else if (step_timed_out) {
                     intake_step = IntakeStep::IDLE;
                     cascade.brake();
                     controller.rumble(".");
-                    controller.print(0, 0, "INTK: Y TO ");
                 } else {
                     int spd = (intake_cascade_dir > 0) ? CASCADE_MACRO_SPD : INTAKE_CASCADE_DOWN_SPD;
                     cascade.move(spd);
@@ -312,7 +287,6 @@ void opcontrol() {
                     intake_cascade_dir = (cascade.get_position() < INTAKE_CASCADE_LIFT) ? 1.0 : -1.0;
                     intake_step = IntakeStep::LIFT_UP;
                     intake_step_start_ms = pros::millis();
-                    controller.print(0, 0, "INTK: LIFT ");
                 } else {
                     clawgrab.move(-127);
                 }
@@ -326,12 +300,10 @@ void opcontrol() {
                     cascade.brake();
                     intake_step = IntakeStep::IDLE;
                     controller.rumble("---");
-                    controller.print(0, 0, "INTK: DONE ");
                 } else if (step_timed_out) {
                     intake_step = IntakeStep::IDLE;
                     cascade.brake();
                     controller.rumble(".");
-                    controller.print(0, 0, "INTK: L TO ");
                 } else {
                     int spd = (intake_cascade_dir > 0) ? CASCADE_MACRO_SPD : INTAKE_CASCADE_DOWN_SPD;
                     cascade.move(spd);
