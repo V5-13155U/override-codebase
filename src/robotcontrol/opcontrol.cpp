@@ -20,13 +20,13 @@ const uint32_t MACRO_TIMEOUT_MS       = 3500;
 
 // --- RIGHT MACRO (INTAKING) CONSTANTS ---
 const uint32_t OPEN_CLAW_MS           = 300;     // Step 1: guarantee claw is open
-const double   INTAKE_CASCADE_X       = 1007.0;  // Step 2: cascade X
-const uint32_t PARTIAL_CLOSE_MS       = 70;      // Step 3: timer for ~75% open
+const double   INTAKE_CASCADE_X       = 880.0;   // Step 2: cascade X (lowered from 1007.0)
+const uint32_t PARTIAL_CLOSE_MS       = 60;      // Step 3: timer for ~75% open
 const int      PARTIAL_CLOSE_SPD      = -35;     // Gentler speed for partial close
 const double   INTAKE_CLAW_FOLD_DEG   = -1262.0; // Step 4: clawlift folded inward
 const double   INTAKE_CASCADE_Y       = 400.0;   // Step 5: cascade down to Y
 const uint32_t CLAMP_MS               = 300;     // Step 6: timer to clamp firmly
-const double   INTAKE_CASCADE_LIFT    = 605.0;   // Step 7: cascade lift up
+const double   INTAKE_CASCADE_LIFT    = 500.0;   // Step 7: cascade lift up (lowered from 605.0)
 
 const int      INTAKE_CASCADE_DOWN_SPD = -51;    // Slower downward speed to avoid overshooting
 const uint32_t INTAKE_STEP_TIMEOUT_MS  = 2500;   // Timeout per step
